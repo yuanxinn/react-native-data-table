@@ -3,6 +3,7 @@ node_modules/
 
 AGENTS.md
 .claude
+.tokensave/
 
 # 构建产物
 dist/
