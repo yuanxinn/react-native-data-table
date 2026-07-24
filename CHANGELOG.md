@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.0.5 - 2026-07-24
+
+### Added
+
+- Added an expand/collapse transition for expanded rows: height expands with a fade-in
+  and collapses in reverse before unmounting. The new `expandAnimationDuration` prop
+  controls the duration (default `200`ms; pass `0` to disable and restore the previous
+  mount/unmount behavior). The animation commits layout frame by frame, so it behaves
+  identically on the new architecture (Fabric), the old architecture, and web; content
+  height changes (e.g. an async sub-table replacing its loading panel) reflow naturally
+  after settling, and rows recycled by FlashList render their target state without
+  replaying the animation.
+- Added `onRowPress(record, index)`. With expandable rows the callback fires first and
+  the expansion toggles afterwards; rows without expansion become pressable when the
+  prop is set. Horizontal drags never trigger the callback.
+- Added the `animated` parameter to `DataTableHandle.scrollToTop(animated?)` for smooth
+  scrolling, matching `scrollToIndex` and `scrollToEnd`.
+
 ## 1.0.4 - 2026-07-24
 
 ### Added
