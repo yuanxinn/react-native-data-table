@@ -1,104 +1,45 @@
-import {
-  DataTable,
-  DataTableHandle,
-  SortParams,
-  TableColumn,
-} from '@bestcoder/react-native-data-table';
 import { StatusBar } from 'expo-status-bar';
-import React, { useMemo, useRef, useState } from 'react';
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 
-interface Order {
-  id: string;
-  name: string;
-  category: string;
-  amount: number;
-  status: '已完成' | '进行中' | '已取消';
-}
+import { BasicDemo } from './demos/basic-demo';
+import { SelectionMergeDemo } from './demos/selection-merge-demo';
+import { SubTableDemo } from './demos/sub-table-demo';
+import { ThemeDemo } from './demos/theme-demo';
 
-const CATEGORIES = ['数码', '家居', '服饰', '食品'];
-const STATUSES: Order['status'][] = ['已完成', '进行中', '已取消'];
+const DEMOS = [
+  { key: 'basic', label: '综合', component: BasicDemo },
+  { key: 'sub-table', label: '异步子表', component: SubTableDemo },
+  { key: 'selection', label: '选择合并', component: SelectionMergeDemo },
+  { key: 'theme', label: '主题边框', component: ThemeDemo },
+] as const;
 
-const ORDERS: Order[] = Array.from({ length: 60 }, (_, i) => ({
-  id: `order-${i + 1}`,
-  name: `订单 ${i + 1} 号商品`,
-  category: CATEGORIES[i % CATEGORIES.length],
-  amount: Math.round(((i * 37) % 500) * 100) / 100 + 10,
-  status: STATUSES[i % STATUSES.length],
-}));
-
-const STATUS_COLOR: Record<Order['status'], string> = {
-  已完成: '#16a34a',
-  进行中: '#2563eb',
-  已取消: '#9ca3af',
-};
+type DemoKey = (typeof DEMOS)[number]['key'];
 
 export default function App() {
-  const tableRef = useRef<DataTableHandle>(null);
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const [sort, setSort] = useState<SortParams>({ dataIndex: '', order: null });
-
-  const columns = useMemo<TableColumn<Order>[]>(
-    () => [
-      { title: '商品名称', dataIndex: 'name', fixed: 'left', minWidth: 120 },
-      { title: '分类', dataIndex: 'category', align: 'center' },
-      {
-        title: '金额',
-        dataIndex: 'amount',
-        align: 'right',
-        sorter: true,
-        render: (record) => (
-          <Text style={styles.amount}>¥{record.amount.toFixed(2)}</Text>
-        ),
-      },
-      {
-        title: '状态',
-        dataIndex: 'status',
-        align: 'center',
-        render: (record) => (
-          <Text style={{ color: STATUS_COLOR[record.status] }}>{record.status}</Text>
-        ),
-      },
-    ],
-    [],
-  );
-
-  const data = useMemo(() => {
-    if (sort.dataIndex !== 'amount' || !sort.order) return ORDERS;
-    const sorted = [...ORDERS].sort((a, b) => a.amount - b.amount);
-    return sort.order === 'ascend' ? sorted : sorted.reverse();
-  }, [sort]);
+  const [active, setActive] = useState<DemoKey>('basic');
+  const ActiveDemo = DEMOS.find((d) => d.key === active)!.component;
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <Text style={styles.title}>DataTable 示例</Text>
-      <Text style={styles.subtitle}>已选 {selectedKeys.length} 行 · 点击「金额」表头排序 · 点击行展开详情</Text>
-      <DataTable<Order>
-        ref={tableRef}
-        data={data}
-        columns={columns}
-        keyExtractor={(item) => item.id}
-        striped
-        maxHeight="100%"
-        rowSelection={{
-          selectedRowKeys: selectedKeys,
-          onChange: (keys) => setSelectedKeys(keys),
-        }}
-        onSort={(params) => {
-          setSort(params);
-          tableRef.current?.scrollToTop();
-        }}
-        currentSort={sort}
-        renderExpandedRow={(record) => (
-          <View style={styles.expanded}>
-            <Text>订单号：{record.id}</Text>
-            <Text>
-              {record.name} / {record.category} / ¥{record.amount.toFixed(2)}
+      <View style={styles.tabs}>
+        {DEMOS.map((demo) => (
+          <Pressable
+            key={demo.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: demo.key === active }}
+            style={[styles.tab, demo.key === active && styles.tabActive]}
+            onPress={() => setActive(demo.key)}
+          >
+            <Text style={[styles.tabText, demo.key === active && styles.tabTextActive]}>
+              {demo.label}
             </Text>
-          </View>
-        )}
-      />
+          </Pressable>
+        ))}
+      </View>
+      <ActiveDemo />
     </SafeAreaView>
   );
 }
@@ -114,18 +55,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
-  subtitle: {
-    fontSize: 12,
-    color: '#6b7280',
+  tabs: {
+    flexDirection: 'row',
+    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingTop: 10,
   },
-  amount: {
-    fontVariant: ['tabular-nums'],
+  tab: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: '#f3f4f6',
   },
-  expanded: {
-    padding: 12,
-    gap: 4,
-    backgroundColor: '#f9fafb',
+  tabActive: {
+    backgroundColor: '#111827',
+  },
+  tabText: {
+    fontSize: 13,
+    color: '#374151',
+  },
+  tabTextActive: {
+    color: '#fff',
+    fontWeight: '600',
   },
 });

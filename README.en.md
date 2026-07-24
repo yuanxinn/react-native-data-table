@@ -26,8 +26,8 @@ A high-performance, cross-platform data table for React Native, Expo, and React 
 | Environment | Supported version |
 |---|---|
 | Expo | SDK 57 |
-| React Native | `>=0.86.0 <0.87` |
-| React | `>=19.2.3 <20` |
+| React Native | `>=0.78.0` |
+| React | `>=19.0.0 <20` |
 | `@shopify/flash-list` | `>=2.2.1 <3` |
 | Node.js | `>=22.13.0` |
 | Platforms | iOS / Android / Web |
@@ -256,7 +256,7 @@ You can also import `DEFAULT_DATA_TABLE_THEME` as a complete baseline.
 | `highlightColor` | `string` | `theme.primaryLight` | Row press highlight color |
 | `rowSelection` | `RowSelectionConfig<T>` | — | Controlled row-selection configuration; toggling selection mode or changing the merged host column remeasures widths in place |
 | `stickyHeader` | `boolean` | `true` | Enables the sticky header |
-| `ref` | `Ref<DataTableHandle>` | — | Imperative `selectAll()` / `clearSelection()` / `scrollToTop()` handle |
+| `ref` | `Ref<DataTableHandle>` | — | Imperative handle with selection and scrolling methods; see `DataTableHandle` |
 | `onSort` | `(params: SortParams) => void` | — | Called when the requested sort state changes |
 | `currentSort` | `SortParams` | — | Current controlled sort state |
 | `renderSortIcon` | `(order) => ReactNode` | — | Globally customizes the sort icon; keep all three states the same width |
@@ -369,6 +369,9 @@ Style precedence:
 | `selectAll` | Selects all enabled rows while preserving selected disabled rows |
 | `clearSelection` | Clears enabled rows while preserving the selected state of disabled rows |
 | `scrollToTop` | Scrolls vertically to the top; useful after filtering to a shorter data set |
+| `scrollToIndex(index, animated?)` | Scrolls vertically to a data row; the index is based on currently displayed rows (rows held for measurement are excluded) |
+| `scrollToEnd(animated?)` | Scrolls vertically to the bottom |
+| `scrollToLeft` | Resets horizontal scroll; the header and all rows return to the far left in sync |
 
 `SortParams`:
 

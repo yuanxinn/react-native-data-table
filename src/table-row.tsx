@@ -103,7 +103,13 @@ const TableRowInner = <T,>(props: RowProps<T>) => {
 
   const rowCheckbox = () =>
     renderCheckbox ? (
-      <Pressable disabled={selectionDisabled} hitSlop={8} onPress={handleToggleSelect}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: selected, disabled: selectionDisabled }}
+        disabled={selectionDisabled}
+        hitSlop={8}
+        onPress={handleToggleSelect}
+      >
         {renderCheckbox(selected, item)}
       </Pressable>
     ) : (

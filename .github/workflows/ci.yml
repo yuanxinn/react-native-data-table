@@ -9,6 +9,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
 
+    strategy:
+      matrix:
+        node-version: [22, 24]
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -16,7 +20,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "24"
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install dependencies
@@ -33,3 +37,28 @@ jobs:
 
       - name: Test
         run: npm test
+
+  example:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+
+      # example 经 tsconfig paths 引用 ../src，根依赖提供 RN 类型解析
+      - name: Install root dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install example dependencies
+        run: npm ci --ignore-scripts
+        working-directory: example
+
+      - name: Typecheck example
+        run: npx tsc --noEmit
+        working-directory: example

@@ -64,6 +64,12 @@ export interface DataTableHandle {
   clearSelection: () => void;
   /** 纵向滚动回顶部（数据变短时滚动偏移可能越界留白，切筛选等场景应调用） */
   scrollToTop: () => void;
+  /** 纵向滚动到指定数据行（下标基于当前已上屏数据，测绘扣留中的行不计入） */
+  scrollToIndex: (index: number, animated?: boolean) => void;
+  /** 纵向滚动到底部 */
+  scrollToEnd: (animated?: boolean) => void;
+  /** 横向滚动归零（表头与所有行同步回到最左侧） */
+  scrollToLeft: () => void;
 }
 
 export interface SortParams {
@@ -92,7 +98,11 @@ export interface SubColumn<S> {
   render?: (row: S, index: number) => React.ReactNode;
 }
 
-/** 子表规格：由 fetch 到的数据产出，行数据与列定义均与父表独立 */
+/**
+ * 子表规格：由 fetch 到的数据产出，行数据与列定义均与父表独立。
+ * 默认泛型必须是 any（而非 unknown）：SubColumn.render 的行参数为逆变位，
+ * unknown 会导致用户返回 SubTableSpec<自定义行类型> 时与 getSubTable 签名不兼容。
+ */
 export interface SubTableSpec<S = any> {
   /** 子表行数据 */
   rows: S[];

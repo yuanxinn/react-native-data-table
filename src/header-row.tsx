@@ -43,7 +43,13 @@ function SortableTitle({
   children: React.ReactNode;
 }) {
   return (
-    <Pressable style={styles.sortHeader} hitSlop={6} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="轮转排序：升序、降序、取消"
+      style={styles.sortHeader}
+      hitSlop={6}
+      onPress={onPress}
+    >
       {children}
       {renderSortIcon ? (
         renderSortIcon(order)
@@ -114,7 +120,16 @@ const HeaderRowInner = <T,>({
   const theme = useDataTableTheme();
   const headerCheckbox = () =>
     renderHeaderCheckbox ? (
-      <Pressable disabled={selectionDisabled} hitSlop={8} onPress={onToggleAll}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{
+          checked: someChecked ? 'mixed' : allChecked,
+          disabled: selectionDisabled,
+        }}
+        disabled={selectionDisabled}
+        hitSlop={8}
+        onPress={onToggleAll}
+      >
         {renderHeaderCheckbox({
           checked: allChecked,
           indeterminate: someChecked,

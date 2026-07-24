@@ -5,16 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 1.0.4 - 2026-07-24
+
+### Added
+
+- Added `DataTableHandle.scrollToIndex(index, animated?)`, `scrollToEnd(animated?)`, and
+  `scrollToLeft()` for programmatic vertical and horizontal scrolling.
+- Added accessibility roles and states to sortable header cells and the pressable
+  wrappers around custom row/header checkboxes (the built-in checkbox already had them).
+- Added hook test suites covering the ghost-measurement state machine
+  (`useColumnMeasure`), row selection, and expandable rows.
 
 ### Changed
 
+- Widened peer ranges to `react >=19.0.0 <20` and `react-native >=0.78.0` so consumers
+  are no longer pinned to a single React Native minor release.
 - Declared an explicit `exports` map and `sideEffects: false` in `package.json` for
   stricter entry resolution and better web tree-shaking.
 - Raised the `@shopify/flash-list` peer requirement to `>=2.2.1`: the sticky-header
   sentinel (`stickyHeaderIndices=[0]`) triggers a FlashList bug fixed in 2.2.1 where the
   whole list disappears (blank table) after a fast fling, and 2.2.2 fixed a related
   viewability out-of-bounds during fast scrolling ([Shopify/flash-list#2069](https://github.com/Shopify/flash-list/pull/2069)).
+- Row keys are now computed once per data change and shared across duplicate-key
+  detection, ghost gating, and the FlashList `keyExtractor`, removing redundant
+  full passes over user callbacks.
 
 ## 1.0.3 - 2026-07-16
 

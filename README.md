@@ -28,8 +28,8 @@ A high-performance, cross-platform data table for React Native, Expo, and React 
 | 环境 | 支持范围 |
 |---|---|
 | Expo | SDK 57 |
-| React Native | `>=0.86.0 <0.87` |
-| React | `>=19.2.3 <20` |
+| React Native | `>=0.78.0` |
+| React | `>=19.0.0 <20` |
 | `@shopify/flash-list` | `>=2.2.1 <3` |
 | Node.js | `>=22.13.0` |
 | 平台 | iOS / Android / Web |
@@ -258,7 +258,7 @@ tableRef.current?.scrollToTop();
 | `highlightColor` | `string` | `theme.primaryLight` | 行按压高亮色 |
 | `rowSelection` | `RowSelectionConfig<T>` | — | 受控行选择配置；开关选择模式或切换合并宿主列时会自动原地重测列宽 |
 | `stickyHeader` | `boolean` | `true` | 表头吸顶开关 |
-| `ref` | `Ref<DataTableHandle>` | — | `selectAll()` / `clearSelection()` / `scrollToTop()` 命令式句柄 |
+| `ref` | `Ref<DataTableHandle>` | — | 命令式句柄：行选择与纵/横向滚动方法，见 `DataTableHandle` |
 | `onSort` | `(params: SortParams) => void` | — | 排序状态变化回调 |
 | `currentSort` | `SortParams` | — | 当前受控排序状态 |
 | `renderSortIcon` | `(order) => ReactNode` | — | 全局自定义排序图标，三态宽度应保持一致 |
@@ -371,6 +371,9 @@ tableRef.current?.scrollToTop();
 | `selectAll` | 全选所有未禁用行；已选中的禁用行保持不变 |
 | `clearSelection` | 清空可选行；禁用行的已选状态保留 |
 | `scrollToTop` | 纵向滚动回顶部；适用于筛选后数据变短导致滚动偏移越界的场景 |
+| `scrollToIndex(index, animated?)` | 纵向滚动到指定数据行；下标基于当前已上屏数据（测绘扣留中的行不计入） |
+| `scrollToEnd(animated?)` | 纵向滚动到底部 |
+| `scrollToLeft` | 横向滚动归零，表头与所有行同步回到最左侧 |
 
 `SortParams`：
 

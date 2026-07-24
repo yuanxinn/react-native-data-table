@@ -55,14 +55,17 @@ export function useColumnMeasure<T>({
 }) {
   const needsMeasure = autoColumns.length > 0;
 
+  // 行 key 全量只算一次：去重检查、key 清理、幽灵分拣、重测快照、FlashList keyExtractor 全部复用，
+  // 避免每次数据变化把用户 keyExtractor 跑三四遍
+  const rowKeys = useMemo(() => data.map((item, i) => keyExtractor(item, i)), [data, keyExtractor]);
+
   // __DEV__ 下检测重复行 key：重复 key 会让幽灵测绘门控永远测不满（onLayout 按 cellId 去重，
   // expected 凑不齐 → 行永远不上屏且无任何报错），FlashList 复用也会错乱。仅数据变化时检查一次。
   useEffect(() => {
     if (!__DEV__) return;
     const seen = new Set<string>();
     const dups = new Set<string>();
-    data.forEach((item, i) => {
-      const k = keyExtractor(item, i);
+    rowKeys.forEach((k) => {
       if (seen.has(k)) dups.add(k);
       else seen.add(k);
     });
@@ -72,7 +75,7 @@ export function useColumnMeasure<T>({
           '重复 key 会导致测绘门控卡住（对应行永远不上屏），请保证行 key 唯一。',
       );
     }
-  }, [data, keyExtractor]);
+  }, [rowKeys]);
 
   // 各列历史最大测绘宽度缓存
   const [measuredWidths, setMeasuredWidths] = useState<Record<string, number>>({});
@@ -89,8 +92,7 @@ export function useColumnMeasure<T>({
   if (prevData !== data) {
     setPrevData(data);
     if (needsMeasure && measuredKeys.size > 0) {
-      const current = new Set<string>();
-      data.forEach((item, i) => current.add(keyExtractor(item, i)));
+      const current = new Set<string>(rowKeys);
       let changed = false;
       const next = new Set<string>();
       measuredKeys.forEach((k) => {
@@ -117,7 +119,7 @@ export function useColumnMeasure<T>({
     setSubMeasuredKeys((prev) => (prev.size > 0 ? new Set<string>() : prev));
     if (needsMeasure && measuredKeys.size > 0) {
       setRemeasure({
-        entries: data.map((item, i) => ({ item, index: i, key: keyExtractor(item, i) })),
+        entries: data.map((item, i) => ({ item, index: i, key: rowKeys[i] })),
         cursor: 0,
         widths: {},
       });
@@ -129,22 +131,24 @@ export function useColumnMeasure<T>({
   }
 
   // 增量拦截：新数据先进幽灵区，测绘完成后才放行进入 FlashList 数据源
-  const { displayData, pending } = useMemo(() => {
+  const { displayData, displayKeys, pending } = useMemo(() => {
     if (!needsMeasure) {
-      return { displayData: data, pending: [] as GhostEntry<T>[] };
+      return { displayData: data, displayKeys: rowKeys, pending: [] as GhostEntry<T>[] };
     }
     const display: T[] = [];
+    const keys: string[] = [];
     const pend: GhostEntry<T>[] = [];
     data.forEach((item, i) => {
-      const key = keyExtractor(item, i);
+      const key = rowKeys[i];
       if (measuredKeys.has(key)) {
         display.push(item);
+        keys.push(key);
       } else {
         pend.push({ item, index: i, key });
       }
     });
-    return { displayData: display, pending: pend };
-  }, [data, keyExtractor, needsMeasure, measuredKeys]);
+    return { displayData: display, displayKeys: keys, pending: pend };
+  }, [data, rowKeys, needsMeasure, measuredKeys]);
 
   // 幽灵区单批切片：测完放行本批，pending 缩短后下一批自动进入，行分波上屏
   const pendingBatch = useMemo(() => pending.slice(0, MEASURE_BATCH_SIZE), [pending]);
@@ -234,6 +238,8 @@ export function useColumnMeasure<T>({
     measuredWidths,
     /** 已测绘放行、可进入 FlashList 的数据 */
     displayData,
+    /** displayData 对应的行 key（同序），供 FlashList keyExtractor 复用，免二次回调 */
+    displayKeys,
     /** 幽灵区仍扣留数据（测绘中），期间应屏蔽 onEndReached 防重复取页 */
     hasPending: pending.length > 0,
     /** 原地重测进行中，期间同样屏蔽 onEndReached 防竞态 */

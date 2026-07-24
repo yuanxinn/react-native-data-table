@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":preserveSemverRanges"],
+  "timezone": "Asia/Shanghai",
+  "schedule": ["before 9am on monday"],
+  "packageRules": [
+    {
+      "description": "flash-list 上游修复直接影响本库（如 2.2.1 修复快滑白屏），单独提 PR 优先处理",
+      "matchPackageNames": ["@shopify/flash-list"],
+      "groupName": "flash-list",
+      "prPriority": 5
+    },
+    {
+      "description": "RN / React 主版本升级涉及 peer 范围决策，仅提醒不自动合并",
+      "matchPackageNames": ["react", "react-native", "@types/react"],
+      "groupName": "react-platform",
+      "dependencyDashboardApproval": true
+    }
+  ]
+}

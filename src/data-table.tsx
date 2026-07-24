@@ -4,6 +4,7 @@ import {
   Animated,
   LayoutChangeEvent,
   Platform,
+  ScrollView,
   StyleSheet,
   View,
   ViewStyle,
@@ -145,6 +146,7 @@ export function DataTable<T, D = unknown>({
   const {
     measuredWidths,
     displayData,
+    displayKeys,
     hasPending,
     isRemeasuring,
     pendingGhost,
@@ -184,16 +186,31 @@ export function DataTable<T, D = unknown>({
     handleToggleAll,
   } = useRowSelection({ data, keyExtractor, rowSelection });
 
-  // ---- 命令式句柄：行选择方法 + 纵向回顶（数据变短时滚动偏移可能越界留白，切筛选场景用） ----
+  // ---- 命令式句柄：行选择方法 + 纵/横向滚动控制 ----
   const listRef = useRef<FlashListRef<ListItem<T>>>(null);
+  // App 端外层唯一横向滚动器的 ref（scrollToLeft 用；Web 端经 registry 广播归零）
+  const nativeHScrollRef = useRef<ScrollView | null>(null);
   React.useImperativeHandle(
     ref,
     (): DataTableHandle => ({
       selectAll,
       clearSelection,
       scrollToTop: () => listRef.current?.scrollToOffset({ offset: 0, animated: false }),
+      // +1 跳过首位表头哨兵；下标基于已上屏数据（displayData）
+      scrollToIndex: (index, animated = false) =>
+        listRef.current?.scrollToIndex({ index: index + 1, animated }),
+      scrollToEnd: (animated = false) => listRef.current?.scrollToEnd({ animated }),
+      scrollToLeft: () => {
+        if (IS_WEB) {
+          offsetRef.current = 0;
+          activeRef.current = null;
+          registry.forEach((c) => c.syncTo(0));
+        } else {
+          nativeHScrollRef.current?.scrollTo({ x: 0, animated: false });
+        }
+      },
     }),
-    [selectAll, clearSelection],
+    [selectAll, clearSelection, registry],
   );
 
   // ---- 排序：受控轮转 null → ascend → descend → null ----
@@ -230,16 +247,14 @@ export function DataTable<T, D = unknown>({
     | undefined;
 
   // ---- FlashList 数据装配：首位注入表头哨兵实现吸顶 ----
-  // 行 key 一次性预计算：FlashList 滚动期间高频调 keyExtractor，避免每次都回调用户函数
-  const { listData, listKeys } = useMemo(() => {
-    const items: ListItem<T>[] = [HEADER_SENTINEL];
-    const keys: string[] = [HEADER_SENTINEL];
-    displayData.forEach((item, i) => {
-      items.push(item);
-      keys.push(keyExtractor(item, i));
-    });
-    return { listData: items, listKeys: keys };
-  }, [displayData, keyExtractor]);
+  // 行 key 直接复用测绘钩子里算好的 displayKeys，滚动期间不再回调用户 keyExtractor
+  const { listData, listKeys } = useMemo(
+    () => ({
+      listData: [HEADER_SENTINEL, ...displayData] as ListItem<T>[],
+      listKeys: [HEADER_SENTINEL, ...displayKeys],
+    }),
+    [displayData, displayKeys],
+  );
 
   const listKeyExtractor = useCallback(
     (_item: ListItem<T>, index: number) => listKeys[index],
@@ -479,15 +494,26 @@ export function DataTable<T, D = unknown>({
   );
 
   // 首测/重测两条通道共用的测绘环境（批次数据与回调由各自 GhostBatch 提供）
-  const ghostShared = {
-    columns: autoColumns,
-    headerTextStyle,
-    cellStyle,
-    cellTextStyle,
-    renderSortIcon,
-    selection: ghostSelection,
-    cellBorderStyle: borderStyles.cell,
-  };
+  const ghostShared = useMemo(
+    () => ({
+      columns: autoColumns,
+      headerTextStyle,
+      cellStyle,
+      cellTextStyle,
+      renderSortIcon,
+      selection: ghostSelection,
+      cellBorderStyle: borderStyles.cell,
+    }),
+    [
+      autoColumns,
+      headerTextStyle,
+      cellStyle,
+      cellTextStyle,
+      renderSortIcon,
+      ghostSelection,
+      borderStyles.cell,
+    ],
+  );
 
   // 高度策略：height 定死 > maxHeight 内自然撑高 > 默认随父 flex 撑满
   const sizeStyle: ViewStyle =
@@ -526,6 +552,7 @@ export function DataTable<T, D = unknown>({
           tableList
         ) : (
           <Animated.ScrollView
+            ref={nativeHScrollRef as React.Ref<React.ComponentRef<typeof Animated.ScrollView>>}
             style={styles.nativeHorizontalScroller}
             contentContainerStyle={styles.nativeHorizontalContent}
             horizontal
