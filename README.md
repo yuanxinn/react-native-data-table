@@ -280,6 +280,8 @@ tableRef.current?.scrollToTop();
 | `renderExpandedEmpty` | `(columnWidths) => ReactNode` | 内置空面板 | 自定义空数据面板 |
 | `subTableSyncScroll` | `boolean` | `true` | 子表与父表横向滚动联动 |
 | `subTableSyncFixedColumns` | `boolean` | `true` | 子表同步父表固定列 |
+| `expandAnimationDuration` | `number` | `200` | 展开/折叠过渡动画时长（ms），传 `0` 关闭动画 |
+| `onRowPress` | `(record, index) => void` | — | 行点击回调（横向拖动不触发）；与展开行共存时先回调再切换展开 |
 | `style` | `StyleProp<ViewStyle>` | — | 最外层容器样式 |
 | `headerStyle` | `StyleProp<ViewStyle>` | — | 表头行样式 |
 | `headerTextStyle` | `StyleProp<TextStyle>` | — | 全局表头文字样式 |
@@ -370,7 +372,7 @@ tableRef.current?.scrollToTop();
 |---|---|
 | `selectAll` | 全选所有未禁用行；已选中的禁用行保持不变 |
 | `clearSelection` | 清空可选行；禁用行的已选状态保留 |
-| `scrollToTop` | 纵向滚动回顶部；适用于筛选后数据变短导致滚动偏移越界的场景 |
+| `scrollToTop(animated?)` | 纵向滚动回顶部；适用于筛选后数据变短导致滚动偏移越界的场景 |
 | `scrollToIndex(index, animated?)` | 纵向滚动到指定数据行；下标基于当前已上屏数据（测绘扣留中的行不计入） |
 | `scrollToEnd(animated?)` | 纵向滚动到底部 |
 | `scrollToLeft` | 横向滚动归零，表头与所有行同步回到最左侧 |

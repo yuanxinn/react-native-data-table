@@ -14,22 +14,33 @@ export function BasicDemo() {
   const tableRef = useRef<DataTableHandle>(null);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [sort, setSort] = useState<SortParams>({ dataIndex: '', order: null });
+  const [lastPressed, setLastPressed] = useState<string | null>(null);
 
   const columns = useMemo<TableColumn<Order>[]>(
     () => [
       { title: '商品名称', dataIndex: 'name', fixed: 'left', minWidth: 120 },
-      { title: '分类', dataIndex: 'category', align: 'center' },
+      { title: '订单号', dataIndex: 'id', minWidth: 110 },
+      { title: '分类', dataIndex: 'category', align: 'center', minWidth: 90 },
       {
         title: '金额',
         dataIndex: 'amount',
         align: 'right',
         sorter: true,
+        minWidth: 110,
         render: (record) => <Text style={styles.amount}>¥{record.amount.toFixed(2)}</Text>,
+      },
+      {
+        title: '备注',
+        dataIndex: 'remark',
+        minWidth: 220,
+        render: (record) => <Text>{record.category}类目常购商品，支持 48 小时发货</Text>,
       },
       {
         title: '状态',
         dataIndex: 'status',
         align: 'center',
+        fixed: 'right',
+        minWidth: 80,
         render: (record) => (
           <Text style={{ color: STATUS_COLOR[record.status] }}>{record.status}</Text>
         ),
@@ -47,11 +58,12 @@ export function BasicDemo() {
   return (
     <View style={styles.container}>
       <Text style={styles.subtitle}>
-        已选 {selectedKeys.length} 行 · 点击「金额」表头排序 · 点击行展开详情
+        已选 {selectedKeys.length} 行 · 左右滑动看固定列 · 点击「金额」表头排序 · 点击行展开详情
+        {lastPressed ? ` · 最近点击：${lastPressed}` : ''}
       </Text>
       <View style={styles.toolbar}>
-        <ToolButton label="回顶" onPress={() => tableRef.current?.scrollToTop()} />
-        <ToolButton label="到底" onPress={() => tableRef.current?.scrollToEnd()} />
+        <ToolButton label="回顶" onPress={() => tableRef.current?.scrollToTop(true)} />
+        <ToolButton label="到底" onPress={() => tableRef.current?.scrollToEnd(true)} />
         <ToolButton label="第 30 行" onPress={() => tableRef.current?.scrollToIndex(29, true)} />
         <ToolButton label="横向归零" onPress={() => tableRef.current?.scrollToLeft()} />
         <ToolButton label="全选" onPress={() => tableRef.current?.selectAll()} />
@@ -73,6 +85,7 @@ export function BasicDemo() {
           tableRef.current?.scrollToTop();
         }}
         currentSort={sort}
+        onRowPress={(record) => setLastPressed(record.name)}
         renderExpandedRow={(record) => (
           <View style={styles.expanded}>
             <Text>订单号：{record.id}</Text>

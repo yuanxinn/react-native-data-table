@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 
 import { BasicDemo } from './demos/basic-demo';
+import { ExpandAnimationDemo } from './demos/expand-animation-demo';
 import { SelectionMergeDemo } from './demos/selection-merge-demo';
 import { SubTableDemo } from './demos/sub-table-demo';
 import { ThemeDemo } from './demos/theme-demo';
@@ -10,6 +11,7 @@ import { ThemeDemo } from './demos/theme-demo';
 const DEMOS = [
   { key: 'basic', label: '综合', component: BasicDemo },
   { key: 'sub-table', label: '异步子表', component: SubTableDemo },
+  { key: 'expand-animation', label: '展开动画', component: ExpandAnimationDemo },
   { key: 'selection', label: '选择合并', component: SelectionMergeDemo },
   { key: 'theme', label: '主题边框', component: ThemeDemo },
 ] as const;

@@ -278,6 +278,8 @@ You can also import `DEFAULT_DATA_TABLE_THEME` as a complete baseline.
 | `renderExpandedEmpty` | `(columnWidths) => ReactNode` | built-in panel | Custom empty panel |
 | `subTableSyncScroll` | `boolean` | `true` | Synchronizes horizontal scrolling between parent and sub-table |
 | `subTableSyncFixedColumns` | `boolean` | `true` | Synchronizes fixed columns between parent and sub-table |
+| `expandAnimationDuration` | `number` | `200` | Expand/collapse transition duration in ms; pass `0` to disable the animation |
+| `onRowPress` | `(record, index) => void` | — | Row press callback (not fired on horizontal drags); with expandable rows it fires first, then the expansion toggles |
 | `style` | `StyleProp<ViewStyle>` | — | Outermost container style |
 | `headerStyle` | `StyleProp<ViewStyle>` | — | Header-row style |
 | `headerTextStyle` | `StyleProp<TextStyle>` | — | Global header text style |
@@ -368,7 +370,7 @@ Style precedence:
 |---|---|
 | `selectAll` | Selects all enabled rows while preserving selected disabled rows |
 | `clearSelection` | Clears enabled rows while preserving the selected state of disabled rows |
-| `scrollToTop` | Scrolls vertically to the top; useful after filtering to a shorter data set |
+| `scrollToTop(animated?)` | Scrolls vertically to the top; useful after filtering to a shorter data set |
 | `scrollToIndex(index, animated?)` | Scrolls vertically to a data row; the index is based on currently displayed rows (rows held for measurement are excluded) |
 | `scrollToEnd(animated?)` | Scrolls vertically to the bottom |
 | `scrollToLeft` | Resets horizontal scroll; the header and all rows return to the far left in sync |

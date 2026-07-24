@@ -63,7 +63,7 @@ export interface DataTableHandle {
   /** 清空可选行的选中（禁用行的已选状态保留） */
   clearSelection: () => void;
   /** 纵向滚动回顶部（数据变短时滚动偏移可能越界留白，切筛选等场景应调用） */
-  scrollToTop: () => void;
+  scrollToTop: (animated?: boolean) => void;
   /** 纵向滚动到指定数据行（下标基于当前已上屏数据，测绘扣留中的行不计入） */
   scrollToIndex: (index: number, animated?: boolean) => void;
   /** 纵向滚动到底部 */
@@ -158,6 +158,8 @@ export interface DataTableProps<T, D = unknown> {
   highlightOnRowPress?: boolean;
   /** 自定义行按压高亮色 */
   highlightColor?: string;
+  /** 行点击回调（横向拖动不触发）；与展开行共存：先回调，再切换展开/收起 */
+  onRowPress?: (record: T, index: number) => void;
 
   /** 行选择配置；不传则不渲染选择列 */
   rowSelection?: RowSelectionConfig<T>;
@@ -223,6 +225,8 @@ export interface DataTableProps<T, D = unknown> {
   subTableSyncScroll?: boolean;
   /** sub-table：子表是否同步父表固定列钉住，默认 true；false=子表列不钉、随内容滑 */
   subTableSyncFixedColumns?: boolean;
+  /** 展开/折叠过渡动画时长（ms），默认 200；传 0 关闭动画 */
+  expandAnimationDuration?: number;
 
   style?: StyleProp<ViewStyle>;
   headerStyle?: StyleProp<ViewStyle>;

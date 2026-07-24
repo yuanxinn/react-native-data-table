@@ -51,6 +51,7 @@ export function DataTable<T, D = unknown>({
   stripeColors,
   highlightOnRowPress,
   highlightColor,
+  onRowPress,
   rowSelection,
   stickyHeader = true,
   ref,
@@ -66,6 +67,7 @@ export function DataTable<T, D = unknown>({
   ListEmptyComponent,
   expandedRowType = 'custom',
   expandedRowStyle,
+  expandAnimationDuration = 200,
   renderExpandedRow,
   onExpandFetch,
   getSubTable,
@@ -195,7 +197,7 @@ export function DataTable<T, D = unknown>({
     (): DataTableHandle => ({
       selectAll,
       clearSelection,
-      scrollToTop: () => listRef.current?.scrollToOffset({ offset: 0, animated: false }),
+      scrollToTop: (animated = false) => listRef.current?.scrollToOffset({ offset: 0, animated }),
       // +1 跳过首位表头哨兵；下标基于已上屏数据（displayData）
       scrollToIndex: (index, animated = false) =>
         listRef.current?.scrollToIndex({ index: index + 1, animated }),
@@ -319,6 +321,8 @@ export function DataTable<T, D = unknown>({
           rowBorderStyle={borderStyles.row}
           expanded={expandedKeys.has(key)}
           expandable={expandable}
+          expandAnimationDuration={expandAnimationDuration}
+          onRowPress={onRowPress}
           onToggleExpand={handleToggleExpand}
           rowStyle={rowStyle}
           rowBackground={striped ? stripePair[dataIndex % 2] : undefined}
@@ -365,6 +369,8 @@ export function DataTable<T, D = unknown>({
       listKeys,
       expandedKeys,
       expandable,
+      expandAnimationDuration,
+      onRowPress,
       handleToggleExpand,
       rowStyle,
       striped,

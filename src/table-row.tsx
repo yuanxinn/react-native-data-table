@@ -13,6 +13,7 @@ import {
 import { composeCellStyle, renderCellContent, renderSelectionCell } from './cell';
 import { CellBox } from './cell-box';
 import { Checkbox } from './checkbox';
+import { ExpandTransition } from './expand-transition';
 import { ExpandedArea, ExpandedAreaProps } from './expanded-area';
 import { HScroller } from './h-scroller';
 import { useDataTableTheme } from './theme';
@@ -26,7 +27,9 @@ interface RowProps<T> extends ExpandedAreaProps<T> {
   cellTextStyle?: StyleProp<TextStyle>;
   expanded: boolean;
   expandable: boolean;
+  expandAnimationDuration: number;
   onToggleExpand: (key: string) => void;
+  onRowPress?: (record: T, index: number) => void;
   rowStyle?: StyleProp<ViewStyle>;
   rowBackground?: string;
   highlightColor?: string;
@@ -55,7 +58,9 @@ const TableRowInner = <T,>(props: RowProps<T>) => {
     rowBorderStyle,
     expanded,
     expandable,
+    expandAnimationDuration,
     onToggleExpand,
+    onRowPress,
     rowStyle,
     rowBackground,
     highlightColor,
@@ -68,12 +73,14 @@ const TableRowInner = <T,>(props: RowProps<T>) => {
 
   const theme = useDataTableTheme();
 
-  // 拖动/点击判定：横向拖动行时不触发展开
+  // 拖动/点击判定：横向拖动行时不触发点击回调与展开
   const pressGuard = usePressGuard();
+  const pressable = expandable || onRowPress != null;
   const handlePress = useCallback(() => {
     if (pressGuard.moved) return;
-    onToggleExpand(itemKey);
-  }, [pressGuard, onToggleExpand, itemKey]);
+    onRowPress?.(item, index);
+    if (expandable) onToggleExpand(itemKey);
+  }, [pressGuard, onRowPress, item, index, expandable, onToggleExpand, itemKey]);
   const handleToggleSelect = useCallback(() => onToggleSelect(itemKey), [onToggleSelect, itemKey]);
 
   const [pressed, setPressed] = useState(false);
@@ -150,19 +157,19 @@ const TableRowInner = <T,>(props: RowProps<T>) => {
       offsetRef={offsetRef}
       activeRef={activeRef}
       contentStyle={contentStyle}
-      onPress={expandable ? handlePress : undefined}
-      onPressIn={expandable || highlightable ? handlePressIn : undefined}
-      onPressOut={expandable || highlightable ? handlePressOut : undefined}
+      onPress={pressable ? handlePress : undefined}
+      onPressIn={pressable || highlightable ? handlePressIn : undefined}
+      onPressOut={pressable || highlightable ? handlePressOut : undefined}
     >
       {renderCells}
     </HScroller>
-  ) : expandable || highlightable ? (
+  ) : pressable || highlightable ? (
     <Pressable
       style={[{ width: totalWidth, flexDirection: 'row' }, contentStyle]}
-      onPress={expandable ? handlePress : undefined}
-      onPressIn={expandable || highlightable ? handlePressIn : undefined}
-      onPressOut={expandable || highlightable ? handlePressOut : undefined}
-      onPressMove={expandable ? handleGestureMove : undefined}
+      onPress={pressable ? handlePress : undefined}
+      onPressIn={pressable || highlightable ? handlePressIn : undefined}
+      onPressOut={pressable || highlightable ? handlePressOut : undefined}
+      onPressMove={pressable ? handleGestureMove : undefined}
     >
       {renderCells(nativeScrollX)}
     </Pressable>
@@ -179,8 +186,11 @@ const TableRowInner = <T,>(props: RowProps<T>) => {
   return (
     <View>
       {scroller}
-      {/* RowProps 是 ExpandedAreaProps 的超集，直接透传（多余 props 被忽略） */}
-      {expanded ? <ExpandedArea {...props} /> : null}
+      {/* RowProps 是 ExpandedAreaProps 的超集，直接透传（多余 props 被忽略）；
+          key=itemKey 使行被 FlashList 回收复用时过渡容器重挂、直达目标态不播动画 */}
+      <ExpandTransition key={itemKey} expanded={expanded} duration={expandAnimationDuration}>
+        <ExpandedArea {...props} />
+      </ExpandTransition>
     </View>
   );
 };
