@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 jobs:
@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Format check
+        run: npm run format:check
+
       - name: Lint
         run: npm run lint
 
@@ -35,8 +38,8 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Test
-        run: npm test
+      - name: Test with coverage gates
+        run: npm run test:coverage
 
   example:
     runs-on: ubuntu-latest
@@ -48,7 +51,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "24"
+          node-version: '24'
           cache: npm
 
       # example 经 tsconfig paths 引用 ../src，根依赖提供 RN 类型解析
@@ -62,3 +65,10 @@ jobs:
       - name: Typecheck example
         run: npx tsc --noEmit
         working-directory: example
+
+      # 真实走一遍 Metro：能抓到 typecheck 抓不到的模块解析与 react-native-web 兼容问题
+      - name: Export example for web
+        run: npx expo export --platform web --output-dir dist
+        working-directory: example
+        env:
+          CI: '1'

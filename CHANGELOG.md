@@ -5,6 +5,79 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.0.6 - Unreleased
+
+### Migration from 1.0.5
+
+- Install the new peer dependencies: `react-native-reanimated` (>= 4.1) and
+  `react-native-worklets` (>= 0.5). Expo SDK 54+ ships both; bare projects follow the
+  Reanimated installation guide. The New Architecture is required (Reanimated 4 only
+  supports Fabric), so the `react-native` peer range is now `>= 0.81`.
+- `refreshing`, `onRefresh`, `onEndReached` and `onEndReachedThreshold` were removed.
+  Use `pagination` instead, or render your own refresh / load-more controls outside
+  the table.
+- Everything else in the public API is unchanged: `columns`, `rowSelection`, sorting,
+  expandable rows, async sub-tables, theme, border, and the imperative handle keep the
+  same signatures.
+
+### Added
+
+- `pagination` prop with antd-style semantics: controlled or uncontrolled `current` /
+  `pageSize`, client-side slicing when `total` is omitted, server-side mode when
+  `total` is provided, a built-in themeable pager (page numbers, prev / next, optional
+  page-size options and `showTotal` text), `hideOnSinglePage`, and a `render` escape
+  hatch. Changing the page scrolls the table back to the top. New exported types:
+  `PaginationConfig`, `PaginationRenderProps`.
+- Exported helper types `ColumnAlign`, `FixedSide`, `SortOrder` and `CheckboxAlign`.
+- Web renders `role="table" / rowgroup / row / columnheader / cell` on the DOM tree.
+- Dual ESM + CommonJS build with matching type definitions via
+  `react-native-builder-bob`; `exports` now declares `import` / `require` / `source`
+  conditions.
+
+### Changed
+
+- **Web renderer rewritten around a single native scroll container.** The header is
+  `position: sticky` at the top, fixed columns are sticky groups at the start / end
+  of each row, and both axes are scrolled by the browser compositor. Rows are
+  windowed by an in-house virtualizer (Fenwick-tree height index, slot recycling via
+  CSS `order`, `requestAnimationFrame`-batched window updates, scroll anchoring when
+  rows above the viewport are re-measured). Nothing on the scroll path touches React
+  state any more. Previously every row owned its own horizontal `ScrollView` and was
+  synchronised through JS broadcasts, which is what made horizontal scrolling — and
+  fixed columns in particular — drop frames on real phones.
+- Fixed columns are now pinned as one group per side instead of one element per
+  cell, on both platforms. The number of sticky / animated nodes no longer grows
+  with the number of fixed columns.
+- Native fixed columns, full-width panels and the expand / collapse transition are
+  driven by Reanimated on the UI thread. The transition no longer commits a frame
+  every 16 ms on the JS thread.
+- Row selection: `onChange` keeps selected keys that are not part of the current
+  `data` (appended after the in-data keys) so selections survive server-side paging.
+  The header checkbox operates on the current page; `selectAll()` /
+  `clearSelection()` operate on all of `data`.
+- `sub-table` mode without `onExpandFetch` no longer reports the sub-table as empty
+  when `getSubTable` returns rows.
+- Fixed column groups follow the row background declared in `rowStyle`, not only
+  stripe / highlight colours.
+- Source tree reorganised into `core/` (pure logic, no React Native imports),
+  `hooks/`, `components/`, `native/` and `web/`; comments trimmed to intent.
+- Tooling: Prettier, husky + lint-staged pre-commit, coverage gates in CI, and the
+  example app is exported for web in CI to catch Metro / react-native-web resolution
+  issues.
+
+### Removed
+
+- `refreshing`, `onRefresh`, `onEndReached`, `onEndReachedThreshold` (see migration).
+
+### Fixed
+
+- Web: dragging the table past its horizontal edges no longer rubber-bands. The scroll
+  container now uses `overscroll-behavior: none` (was `contain`, which keeps the element's
+  own bounce) and a touch guard cancels gestures that start at a horizontal edge and drag
+  outwards, so nothing chains to the page either. Vertical scrolling stays native. Hosts
+  should add `html, body { overscroll-behavior: none; }` to stop the page itself from
+  bouncing; the example app does this through `public/index.html`.
+
 ## 1.0.5 - 2026-07-24
 
 ### Added

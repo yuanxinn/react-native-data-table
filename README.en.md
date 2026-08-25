@@ -6,61 +6,62 @@
 [![license](https://img.shields.io/npm/l/%40bestcoder%2Freact-native-data-table.svg)](https://www.npmjs.com/package/@bestcoder/react-native-data-table)
 [![npm downloads](https://img.shields.io/npm/dm/%40bestcoder%2Freact-native-data-table.svg)](https://www.npmjs.com/package/@bestcoder/react-native-data-table)
 
-A high-performance, cross-platform data table for React Native, Expo, and React Native Web. Built on FlashList v2, it includes two-axis scrolling, fixed columns, adaptive column widths, row selection, controlled sorting, expandable rows, asynchronous sub-tables, themes, and configurable borders.
+A high-performance data table for React Native, Expo and React Native Web. Horizontal and vertical scrolling, fixed columns, content-measured column widths, row selection, controlled sorting, pagination, expandable rows, async sub-tables, themes and borders — with one code path that behaves the same on iOS, Android and mobile browsers.
 
 ## Features
 
-- FlashList v2 virtualization for large data sets.
-- Vertical and horizontal scrolling with an optional sticky header.
-- Left and right fixed columns through `fixed: 'left' | 'right'`.
-- Adaptive column widths measured from rendered content, with `minWidth` and fixed-width columns.
-- Controlled row selection, select-all and indeterminate states, disabled rows, custom checkboxes, and checkbox-column merging.
-- Controlled three-state sorting: `null → ascend → descend → null`.
-- Custom expandable panels or asynchronous linked sub-tables.
-- Pull to refresh, infinite loading, empty states, and page-level header and footer content.
-- Themes, striped rows, press highlighting, cell styles, and configurable grid borders.
-- TypeScript declarations included in the package.
+- **Native**: vertical virtualization by FlashList v2; horizontal scrolling and fixed-column tracking are driven by Reanimated on the UI thread.
+- **Web**: a single native scroll container, sticky header and sticky fixed-column groups, in-house row virtualization. Nothing on the scroll path touches React state, so horizontal swipes on real phones stay at 60 fps and stop hard at the edges.
+- `fixed: 'left' | 'right'` columns pinned as one group per side; the number of fixed columns does not add cost.
+- Column widths measured off-screen from real content, with `minWidth`, fixed widths and in-place re-measurement through `remeasureKey`.
+- Controlled row selection with select-all / indeterminate, disabled rows, custom checkboxes and merging the checkbox into a data column.
+- Controlled tri-state sorting: `null → ascend → descend → null`.
+- Pagination: client-side slicing or server-side paging with a built-in, themeable pager that can be fully replaced.
+- Custom expanded panels or async sub-tables; expand / collapse transitions play on the UI thread.
+- Theme tokens, stripes, press highlight, cell styles and grid borders.
+- TypeScript declarations, ESM + CommonJS builds.
 
 ## Compatibility
 
-| Environment | Supported version |
-|---|---|
-| Expo | SDK 57 |
-| React Native | `>=0.78.0` |
-| React | `>=19.0.0 <20` |
-| `@shopify/flash-list` | `>=2.2.1 <3` |
-| Node.js | `>=22.13.0` |
-| Platforms | iOS / Android / Web |
+| Environment               | Supported range                            |
+| ------------------------- | ------------------------------------------ |
+| Expo                      | SDK 54+ (the example targets SDK 57)       |
+| React Native              | `>=0.81.0`, New Architecture (Fabric) only |
+| React                     | `>=19.0.0 <20`                             |
+| `@shopify/flash-list`     | `>=2.2.1 <3`                               |
+| `react-native-reanimated` | `>=4.1.0 <5`                               |
+| `react-native-worklets`   | `>=0.5.0`                                  |
+| Node.js                   | `>=22.13.0`                                |
+| Platforms                 | iOS / Android / Web                        |
 
-On the web, the host project must have React Native Web configured. Expo projects include this support by default.
+Web targets iOS Safari, Android Chrome and embedded WebViews (WeChat, WeCom, DingTalk); desktop browsers work as well. The host project must have React Native Web configured (Expo projects do by default).
 
 ## Installation
 
-### Expo SDK 57
+### Expo
 
 ```bash
-npx expo install @shopify/flash-list
+npx expo install @shopify/flash-list react-native-reanimated react-native-worklets
 npm install @bestcoder/react-native-data-table
 ```
 
-### React Native
+`babel-preset-expo` wires up the worklets plugin automatically.
+
+### React Native (bare)
 
 ```bash
-npm install @bestcoder/react-native-data-table @shopify/flash-list
+npm install @bestcoder/react-native-data-table @shopify/flash-list react-native-reanimated react-native-worklets
 ```
 
-This package contains no custom native module. Native requirements are determined by `@shopify/flash-list` and the host React Native project.
+Follow the [Reanimated installation guide](https://docs.swmansion.com/react-native-reanimated/docs/fundamentals/getting-started) to configure the Babel plugin and rebuild the native projects. This package has no native code of its own; native requirements come entirely from these dependencies.
 
 ## Quick start
 
-`DataTable` uses `flex: 1` by default. Its parent must have a resolvable height, or you can pass `height` or `maxHeight` directly.
+`DataTable` defaults to `flex: 1`, so the parent must have a computable height; alternatively pass `height` or `maxHeight`.
 
 ```tsx
-import { Text, View } from 'react-native';
-import {
-  DataTable,
-  type TableColumn,
-} from '@bestcoder/react-native-data-table';
+import { View } from 'react-native';
+import { DataTable, type TableColumn } from '@bestcoder/react-native-data-table';
 
 interface Order {
   id: string;
@@ -96,11 +97,21 @@ export function OrderList() {
 }
 ```
 
+## Example app
+
+`example/` is an Expo SDK 57 project whose Metro config resolves the library straight from `src/`, so library edits hot-reload:
+
+```bash
+cd example && npm install && npm run web   # or ios / android
+```
+
+Seven pages: overview, stress test (thousands to tens of thousands of rows × 20–40 columns with fixed columns and a JS fps badge), pagination, async sub-table, expand animation, merged selection, theme & borders. For real-device browser checks open the LAN URL printed by `npm run web` and use the stress page.
+
 ## Core usage
 
 ### Controlled sorting
 
-The component only reports the requested sort state; it **does not modify `data`**. Sort the data according to `currentSort`, then pass the result back to the table.
+The table only reports the sort intent and **never mutates `data`**. Sort the rows yourself according to `currentSort` and pass them back.
 
 ```tsx
 const [sort, setSort] = useState<SortParams>();
@@ -112,12 +123,12 @@ const sortedRows = useMemo(() => sortRows(rows, sort), [rows, sort]);
   keyExtractor={(item) => item.id}
   currentSort={sort}
   onSort={setSort}
-/>
+/>;
 ```
 
 ### Row selection
 
-`rowSelection` is controlled. The selection column is omitted when this prop is not provided.
+`rowSelection` is a controlled config; without it no selection column is rendered.
 
 ```tsx
 const tableRef = useRef<DataTableHandle>(null);
@@ -134,16 +145,51 @@ const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
     getCheckboxProps: (record) => ({ disabled: record.status === 'paid' }),
     position: 'first',
   }}
-/>
+/>;
 
 tableRef.current?.selectAll();
 tableRef.current?.clearSelection();
-tableRef.current?.scrollToTop();
 ```
+
+- The header checkbox toggles the selectable rows of the **current page**; `selectAll()` / `clearSelection()` operate on all of `data`.
+- `onChange` returns `keys` in `data` order. Selected keys that are not part of the current `data` are appended and preserved, so selections survive server-side paging (their `rows` cannot be provided).
+
+### Pagination
+
+`pagination` follows antd Table semantics. Without `total` the table slices `data` itself (client-side); with `total` it treats `data` as the current page (server-side). Changing the page scrolls back to the top.
+
+```tsx
+// Client-side: pass the full data set
+<DataTable
+  data={allRows}
+  columns={columns}
+  keyExtractor={(item) => item.id}
+  pagination={{
+    defaultPageSize: 20,
+    pageSizeOptions: [10, 20, 50],
+    showTotal: (total, [from, to]) => `${from}-${to} of ${total}`,
+  }}
+/>
+
+// Server-side: controlled page + total
+<DataTable
+  data={pageRows}
+  columns={columns}
+  keyExtractor={(item) => item.id}
+  pagination={{
+    current: page,
+    pageSize,
+    total,
+    onChange: (nextPage, nextSize) => load(nextPage, nextSize),
+  }}
+/>
+```
+
+The pager sits below the scroll area, uses the theme colours, can be replaced entirely through `render`, and hides itself with `hideOnSinglePage`.
 
 ### Expandable rows
 
-`custom` is the default expansion mode. Expanded content fills the current viewport width and does not move with the main table's horizontal scroll.
+`custom` is the default mode. The expanded content spans the viewport width and does not scroll horizontally with the table.
 
 ```tsx
 <DataTable
@@ -158,9 +204,9 @@ tableRef.current?.scrollToTop();
 />
 ```
 
-### Asynchronous sub-tables
+### Async sub-tables
 
-In `sub-table` mode, `onExpandFetch` first loads the child data and `getSubTable` then maps it to a sub-table specification. A sub-table has no header, but can share horizontal scrolling, fixed columns, and final column widths with its parent.
+In `sub-table` mode the table first fetches child data through `onExpandFetch`, then `getSubTable` turns it into a sub-table spec. Sub-tables have no header but share horizontal scrolling, fixed columns and the final column widths with the parent.
 
 ```tsx
 <DataTable<Order, LineItem[]>
@@ -180,41 +226,38 @@ In `sub-table` mode, `onExpandFetch` first loads the child data and `getSubTable
 />
 ```
 
-- `SubColumn.colIndex` follows the parent table's **visual column order**, including the internal selection column and the reordered fixed-column groups.
-- `colSpan` can span multiple parent columns.
-- Loading, error, and empty panels have defaults and can all be customized.
-- `subTableSyncScroll` and `subTableSyncFixedColumns` both default to `true`.
+- `SubColumn.colIndex` refers to the parent's **visual column order**, including the injected selection column and re-ordered fixed columns.
+- `colSpan` spans several parent columns.
+- Loading, error and empty panels have defaults and can be customised.
+- `subTableSyncScroll` and `subTableSyncFixedColumns` default to `true`.
+- Without `onExpandFetch`, `getSubTable` receives `undefined` as its third argument — useful for synchronous sub-tables.
 
 ### Theme
 
-`theme` accepts `Partial<DataTableTheme>` and is merged with the built-in theme. Override only the tokens you need.
+`theme` accepts `Partial<DataTableTheme>` merged over the built-in theme; override only the tokens you need.
 
 ```tsx
 <DataTable
   data={rows}
   columns={columns}
   keyExtractor={(item) => item.id}
-  theme={{
-    primary: '#6D5EF7',
-    primaryLight: '#EFEDFF',
-    headerBg: '#F8F7FF',
-  }}
+  theme={{ primary: '#6D5EF7', primaryLight: '#EFEDFF', headerBg: '#F8F7FF' }}
 />
 ```
 
-| Token | Purpose |
-|---|---|
-| `headerBg` | Default background for the header, expanded area, and odd striped rows |
-| `rowBg` | Default background for data rows, checkboxes, and even striped rows |
-| `text` | Primary text |
-| `textSecondary` | Secondary text, error text, and empty-state text |
-| `primary` | Checkboxes, active sort state, and loading indicator |
-| `primaryLight` | Default row press highlight |
-| `onPrimary` | Checkmark and indeterminate mark on the primary color |
-| `line` | Default border color |
-| `disabled` | Disabled checkbox and inactive sort state |
+| Token           | Used for                                             |
+| --------------- | ---------------------------------------------------- |
+| `headerBg`      | Header, expanded area and odd stripe background      |
+| `rowBg`         | Rows, checkbox and even stripe background            |
+| `text`          | Primary text                                         |
+| `textSecondary` | Secondary text, error / empty panels, pager captions |
+| `primary`       | Checkbox, active sort, loading spinner, current page |
+| `primaryLight`  | Default press highlight                              |
+| `onPrimary`     | Check mark / indeterminate bar / current page number |
+| `line`          | Default border colour                                |
+| `disabled`      | Disabled / inactive checkbox and sort states         |
 
-You can also import `DEFAULT_DATA_TABLE_THEME` as a complete baseline.
+`DEFAULT_DATA_TABLE_THEME` is exported as the full baseline.
 
 ### Borders
 
@@ -223,175 +266,200 @@ You can also import `DEFAULT_DATA_TABLE_THEME` as a complete baseline.
   data={rows}
   columns={columns}
   keyExtractor={(item) => item.id}
-  border={{
-    horizontal: true,
-    vertical: true,
-    outer: true,
-    color: '#D7D9E0',
-    width: 1,
-  }}
+  border={{ horizontal: true, vertical: true, outer: true, color: '#D7D9E0', width: 1 }}
 />
 ```
 
-- Omitted `border`: enable the default horizontal separators only.
-- `false`: disable all borders.
-- `true`: enable the default horizontal separators.
-- Object: combine `horizontal`, `vertical`, `outer`, `color`, and `width`.
+- Omitted: only the default row separators.
+- `false`: no borders at all.
+- `true`: the default row separators.
+- Object: combine `horizontal`, `vertical`, `outer`, `color` and `width`.
+
+## Performance and architecture
+
+```text
+DataTable (columns / measurement / selection / expansion / pagination state)
+      │  Context
+      ├── Web renderer: one overflow:auto container + sticky header / fixed groups + row windowing
+      └── Native renderer: horizontal Animated.ScrollView (Reanimated) + FlashList v2
+```
+
+- **Web**: the whole table is one scroll container and both axes are handled by the browser compositor. The header is `position: sticky; top: 0`; each row's left / right fixed cells are merged into one sticky group per side. Vertically only rows are windowed: a Fenwick tree keeps prefix sums of row heights, slots are recycled through CSS `order` so windows shift without mounting, window updates are batched per `requestAnimationFrame`, and re-measured rows above the viewport compensate the scroll position synchronously. No React state is updated while scrolling. Horizontal scrolling stops hard at the edges: the container uses `overscroll-behavior: none` and a guard `preventDefault`s outward drags that start at an edge.
+- **Native**: a single outer horizontal `Animated.ScrollView` writes its offset into a UI-thread shared value; fixed-column groups and full-width panels follow it with `translateX`. FlashList v2 owns vertical scrolling (`stickyHeaderIndices` for the header). Expand / collapse height and opacity are animated by Reanimated.
+- **Column widths**: columns without `width` render their content into an invisible off-screen lane in batches of 200 rows and go on screen once measured; a `remeasureKey` change re-measures everything in place and replaces the widths (they may shrink). Set an explicit `width` on heavy custom cells to skip measurement.
+- **Scale**: on web the DOM size is visible rows × all columns; the design target is thousands of rows × 20–40 columns. For more columns combine pagination or reduce the column count.
 
 ## API
 
 ### `DataTableProps<T, D>`
 
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `data` | `T[]` | required | Source rows |
-| `columns` | `TableColumn<T>[]` | required | Column definitions |
-| `keyExtractor` | `(item, index) => string` | required | Returns a globally unique, stable row key |
-| `remeasureKey` | `string \| number` | — | Remeasures adaptive columns in place when changed |
-| `height` | `DimensionValue` | — | Fixed table height; takes precedence over `maxHeight` |
-| `maxHeight` | `DimensionValue` | — | Maximum height inside a parent flex layout |
-| `striped` | `boolean` | `false` | Enables striped rows |
-| `stripeColors` | `[string, string]` | `[theme.rowBg, theme.headerBg]` | Even and odd row backgrounds |
-| `highlightOnRowPress` | `boolean` | `false` | Highlights a row while pressed |
-| `highlightColor` | `string` | `theme.primaryLight` | Row press highlight color |
-| `rowSelection` | `RowSelectionConfig<T>` | — | Controlled row-selection configuration; toggling selection mode or changing the merged host column remeasures widths in place |
-| `stickyHeader` | `boolean` | `true` | Enables the sticky header |
-| `ref` | `Ref<DataTableHandle>` | — | Imperative handle with selection and scrolling methods; see `DataTableHandle` |
-| `onSort` | `(params: SortParams) => void` | — | Called when the requested sort state changes |
-| `currentSort` | `SortParams` | — | Current controlled sort state |
-| `renderSortIcon` | `(order) => ReactNode` | — | Globally customizes the sort icon; keep all three states the same width |
-| `refreshing` | `boolean` | — | Pull-to-refresh state |
-| `onRefresh` | `() => void` | — | Pull-to-refresh callback |
-| `onEndReached` | `() => void` | — | End-reached callback |
-| `onEndReachedThreshold` | `number` | — | FlashList end-reached threshold |
-| `ListHeaderComponent` | `ComponentType \| ReactElement \| null` | — | Page header that follows vertical scrolling only |
-| `ListFooterComponent` | `ComponentType \| ReactElement \| null` | — | Page footer that follows vertical scrolling only |
-| `ListEmptyComponent` | `ComponentType \| ReactElement \| null` | — | Rendered when `data` is empty |
-| `expandedRowType` | `'custom' \| 'sub-table'` | `'custom'` | Expanded-row mode |
-| `expandedRowStyle` | `StyleProp<ViewStyle>` | — | Expanded-area container style |
-| `renderExpandedRow` | `(record, index, columnWidths, subData?) => ReactNode` | — | Renders custom expanded content |
-| `onExpandFetch` | `(record, index) => Promise<D>` | — | Loads expansion data and caches it by row key |
-| `getSubTable` | `(record, index, subData) => SubTableSpec` | — | Converts child data to a sub-table specification |
-| `isExpandedDataEmpty` | `(subData) => boolean` | built-in check | Custom child-data empty check |
-| `renderExpandedLoading` | `(columnWidths) => ReactNode` | built-in panel | Custom loading panel |
-| `renderExpandedError` | `(error, retry, columnWidths) => ReactNode` | retry panel | Custom error panel |
-| `renderExpandedEmpty` | `(columnWidths) => ReactNode` | built-in panel | Custom empty panel |
-| `subTableSyncScroll` | `boolean` | `true` | Synchronizes horizontal scrolling between parent and sub-table |
-| `subTableSyncFixedColumns` | `boolean` | `true` | Synchronizes fixed columns between parent and sub-table |
-| `expandAnimationDuration` | `number` | `200` | Expand/collapse transition duration in ms; pass `0` to disable the animation |
-| `onRowPress` | `(record, index) => void` | — | Row press callback (not fired on horizontal drags); with expandable rows it fires first, then the expansion toggles |
-| `style` | `StyleProp<ViewStyle>` | — | Outermost container style |
-| `headerStyle` | `StyleProp<ViewStyle>` | — | Header-row style |
-| `headerTextStyle` | `StyleProp<TextStyle>` | — | Global header text style |
-| `rowStyle` | `StyleProp<ViewStyle>` | — | Data-row style |
-| `cellStyle` | `StyleProp<ViewStyle>` | — | Global base cell style |
-| `cellTextStyle` | `StyleProp<TextStyle>` | — | Default cell text style |
-| `border` | `boolean \| DataTableBorder` | horizontal separators | Border configuration |
-| `theme` | `Partial<DataTableTheme>` | built-in theme | Theme token overrides |
+| Prop                       | Type                                                   | Default                         | Description                                                        |
+| -------------------------- | ------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------ |
+| `data`                     | `T[]`                                                  | required                        | Data source; the current page in server-side pagination            |
+| `columns`                  | `TableColumn<T>[]`                                     | required                        | Column config                                                      |
+| `keyExtractor`             | `(item, index) => string`                              | required                        | Globally unique, stable row key                                    |
+| `remeasureKey`             | `string \| number`                                     | —                               | Re-measures adaptive columns in place when it changes              |
+| `height`                   | `DimensionValue`                                       | —                               | Fixed table height, takes precedence over `maxHeight`              |
+| `maxHeight`                | `DimensionValue`                                       | —                               | Maximum height inside a flex parent                                |
+| `striped`                  | `boolean`                                              | `false`                         | Zebra stripes                                                      |
+| `stripeColors`             | `[string, string]`                                     | `[theme.rowBg, theme.headerBg]` | Even / odd row backgrounds                                         |
+| `highlightOnRowPress`      | `boolean`                                              | `false`                         | Highlight the pressed row                                          |
+| `highlightColor`           | `string`                                               | `theme.primaryLight`            | Press highlight colour                                             |
+| `onRowPress`               | `(record, index) => void`                              | —                               | Row press callback; fires before the expansion toggles             |
+| `rowSelection`             | `RowSelectionConfig<T>`                                | —                               | Controlled selection; toggling it re-measures columns in place     |
+| `stickyHeader`             | `boolean`                                              | `true`                          | Sticky header                                                      |
+| `ref`                      | `Ref<DataTableHandle>`                                 | —                               | Imperative handle                                                  |
+| `onSort`                   | `(params: SortParams) => void`                         | —                               | Sort change callback                                               |
+| `currentSort`              | `SortParams`                                           | —                               | Controlled sort state                                              |
+| `renderSortIcon`           | `(order) => ReactNode`                                 | —                               | Custom sort icon; keep all three states the same width             |
+| `pagination`               | `PaginationConfig \| false`                            | —                               | Pagination; omitted or `false` renders everything                  |
+| `ListHeaderComponent`      | `ComponentType \| ReactElement \| null`                | —                               | Page-level header that only scrolls vertically                     |
+| `ListFooterComponent`      | `ComponentType \| ReactElement \| null`                | —                               | Page-level footer that only scrolls vertically                     |
+| `ListEmptyComponent`       | `ComponentType \| ReactElement \| null`                | —                               | Rendered when the current page has no rows                         |
+| `expandedRowType`          | `'custom' \| 'sub-table'`                              | `'custom'`                      | Expansion mode                                                     |
+| `expandedRowStyle`         | `StyleProp<ViewStyle>`                                 | —                               | Expanded area container style                                      |
+| `renderExpandedRow`        | `(record, index, columnWidths, subData?) => ReactNode` | —                               | Custom expanded content                                            |
+| `onExpandFetch`            | `(record, index) => Promise<D>`                        | —                               | Fetch on expand, cached per row key                                |
+| `getSubTable`              | `(record, index, subData) => SubTableSpec`             | —                               | Turns child data into a sub-table spec                             |
+| `isExpandedDataEmpty`      | `(subData) => boolean`                                 | built-in check                  | Custom emptiness check (only with `onExpandFetch`)                 |
+| `renderExpandedLoading`    | `(columnWidths) => ReactNode`                          | built-in spinner                | Custom loading panel                                               |
+| `renderExpandedError`      | `(error, retry, columnWidths) => ReactNode`            | built-in retry panel            | Custom error panel                                                 |
+| `renderExpandedEmpty`      | `(columnWidths) => ReactNode`                          | built-in empty panel            | Custom empty panel                                                 |
+| `subTableSyncScroll`       | `boolean`                                              | `true`                          | Sub-table scrolls horizontally with the parent                     |
+| `subTableSyncFixedColumns` | `boolean`                                              | `true`                          | Sub-table mirrors the parent's fixed columns                       |
+| `expandAnimationDuration`  | `number`                                               | `200`                           | Expand / collapse duration in ms, `0` disables the animation       |
+| `style`                    | `StyleProp<ViewStyle>`                                 | —                               | Outer container style                                              |
+| `headerStyle`              | `StyleProp<ViewStyle>`                                 | —                               | Header row style (its background is applied to fixed header cells) |
+| `headerTextStyle`          | `StyleProp<TextStyle>`                                 | —                               | Global header text style                                           |
+| `rowStyle`                 | `StyleProp<ViewStyle>`                                 | —                               | Row style (its background is applied to fixed groups)              |
+| `cellStyle`                | `StyleProp<ViewStyle>`                                 | —                               | Global base cell style                                             |
+| `cellTextStyle`            | `StyleProp<TextStyle>`                                 | —                               | Default cell text style                                            |
+| `border`                   | `boolean \| DataTableBorder`                           | row separators                  | Border config                                                      |
+| `theme`                    | `Partial<DataTableTheme>`                              | built-in theme                  | Theme token overrides                                              |
 
-`T` is the parent-row type. `D` is the child-data type returned by `onExpandFetch` and defaults to `unknown`.
+`T` is the row type and `D` the type returned by `onExpandFetch` (defaults to `unknown`).
 
 ### `TableColumn<T>`
 
-| Field | Type | Description |
-|---|---|---|
-| `title` | `string` | Default header title |
-| `dataIndex` | `keyof T \| string` | Reads the cell value when `render` is absent |
-| `width` | `number` | Fixed width; skips content measurement and flexible distribution |
-| `minWidth` | `number` | Minimum width for an adaptive column |
-| `align` | `'left' \| 'center' \| 'right'` | Cell and header alignment; defaults to `left` |
-| `fixed` | `'left' \| 'right'` | Fixes the column to the left or right |
-| `sorter` | `boolean` | Enables header sorting interaction |
-| `cellStyle` | `StyleProp<ViewStyle>` | Column style applied to header and data cells |
-| `renderCellStyle` | `(record, index) => StyleProp<ViewStyle>` | Dynamic data-cell style with the highest priority |
-| `render` | `(record, index) => ReactNode` | Renders a custom data cell |
-| `renderHeader` | `() => ReactNode` | Renders custom header content instead of `title` |
-| `headerCellStyle` | `StyleProp<ViewStyle>` | Header-cell-only style |
-| `headerTextStyle` | `StyleProp<TextStyle>` | Default header-text-only style |
+| Field             | Type                                      | Description                                          |
+| ----------------- | ----------------------------------------- | ---------------------------------------------------- |
+| `title`           | `string`                                  | Default header title                                 |
+| `dataIndex`       | `keyof T \| string`                       | Field read when `render` is absent                   |
+| `width`           | `number`                                  | Fixed width; skips measurement and flex distribution |
+| `minWidth`        | `number`                                  | Minimum width of an adaptive column                  |
+| `align`           | `'left' \| 'center' \| 'right'`           | Cell and header alignment, default `left`            |
+| `fixed`           | `'left' \| 'right'`                       | Pinned column                                        |
+| `sorter`          | `boolean`                                 | Enables header sorting                               |
+| `cellStyle`       | `StyleProp<ViewStyle>`                    | Column style for header and body cells               |
+| `renderCellStyle` | `(record, index) => StyleProp<ViewStyle>` | Dynamic body cell style, highest priority            |
+| `render`          | `(record, index) => ReactNode`            | Custom body cell                                     |
+| `renderHeader`    | `() => ReactNode`                         | Custom header content, takes precedence over `title` |
+| `headerCellStyle` | `StyleProp<ViewStyle>`                    | Header-only cell style                               |
+| `headerTextStyle` | `StyleProp<TextStyle>`                    | Header-only default text style                       |
 
 Style precedence:
 
-- Data cell: built-in base → global `cellStyle` → column `cellStyle` → `renderCellStyle`.
-- Header cell: built-in base → global `cellStyle` → column `cellStyle` → `headerCellStyle`.
-- Header text: built-in text style → global `headerTextStyle` → column `headerTextStyle`.
+- Body cells: base style → global `cellStyle` → column `cellStyle` → `renderCellStyle`.
+- Header cells: base style → global `cellStyle` → column `cellStyle` → `headerCellStyle`.
+- Header text: base text style → global `headerTextStyle` → column `headerTextStyle`.
 
 ### `RowSelectionConfig<T>`
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `selectedRowKeys` | `string[]` | required | Currently selected keys |
-| `onChange` | `(keys, rows) => void` | required | Returns keys and rows in `data` order |
-| `getCheckboxProps` | `(record) => { disabled?: boolean }` | — | Disables selection by row |
-| `position` | `'first' \| 'last'` | `'first'` | Standalone selection-column position; joins the corresponding fixed group |
-| `renderCheckbox` | `(selected, record) => ReactNode` | built-in checkbox | Renders custom row-checkbox content |
-| `renderHeaderCheckbox` | `({ checked, indeterminate, disabled }) => ReactNode` | built-in checkbox | Renders custom select-all and indeterminate content |
-| `mergeIntoDataIndex` | `string` | — | Merges the checkbox into the matching `dataIndex` column |
-| `checkboxAlign` | `'top' \| 'center' \| 'bottom'` | `'center'` | Vertical alignment in merged mode |
+| Field                  | Type                                                  | Default           | Description                                                             |
+| ---------------------- | ----------------------------------------------------- | ----------------- | ----------------------------------------------------------------------- |
+| `selectedRowKeys`      | `string[]`                                            | required          | Selected keys                                                           |
+| `onChange`             | `(keys, rows) => void`                                | required          | Keys in `data` order; keys missing from `data` are preserved at the end |
+| `getCheckboxProps`     | `(record) => { disabled?: boolean }`                  | —                 | Disable selection per row                                               |
+| `position`             | `'first' \| 'last'`                                   | `'first'`         | Position of the selection column, joins the matching fixed group        |
+| `renderCheckbox`       | `(selected, record) => ReactNode`                     | built-in checkbox | Custom row checkbox                                                     |
+| `renderHeaderCheckbox` | `({ checked, indeterminate, disabled }) => ReactNode` | built-in checkbox | Custom select-all checkbox                                              |
+| `mergeIntoDataIndex`   | `string`                                              | —                 | Merge the checkbox into the given `dataIndex` column                    |
+| `checkboxAlign`        | `'top' \| 'center' \| 'bottom'`                       | `'center'`        | Vertical alignment in merge mode                                        |
+
+### `PaginationConfig`
+
+| Field              | Type                                          | Default         | Description                                                   |
+| ------------------ | --------------------------------------------- | --------------- | ------------------------------------------------------------- |
+| `current`          | `number`                                      | —               | Controlled current page (1-based)                             |
+| `defaultCurrent`   | `number`                                      | `1`             | Initial page when uncontrolled                                |
+| `pageSize`         | `number`                                      | —               | Controlled page size                                          |
+| `defaultPageSize`  | `number`                                      | `20`            | Initial page size when uncontrolled                           |
+| `total`            | `number`                                      | —               | Enables server-side mode; omitted means slicing `data`        |
+| `pageSizeOptions`  | `number[]`                                    | —               | Shows a page-size switcher when more than one option is given |
+| `onChange`         | `(page, pageSize) => void`                    | —               | Page or page-size change                                      |
+| `hideOnSinglePage` | `boolean`                                     | `false`         | Hide the pager when there is a single page                    |
+| `showTotal`        | `(total, [from, to]) => ReactNode`            | —               | Total caption                                                 |
+| `pageSizeLabel`    | `(size) => string`                            | `${size} 条/页` | Label of page-size options                                    |
+| `style`            | `StyleProp<ViewStyle>`                        | —               | Pager container style                                         |
+| `render`           | `(props: PaginationRenderProps) => ReactNode` | —               | Replace the pager UI entirely                                 |
+
+`PaginationRenderProps` contains `current`, `pageSize`, `total`, `pageCount`, `range`, `pageSizeOptions` and `onChange(page, pageSize)`.
 
 ### `SubColumn<S>` and `SubTableSpec<S>`
 
 `SubColumn<S>`:
 
-| Field | Type | Description |
-|---|---|---|
-| `colIndex` | `number` | Index in the parent table's visual column order |
-| `colSpan` | `number` | Number of parent columns to span; defaults to `1` |
-| `dataIndex` | `keyof S \| string` | Reads the child-row field when `render` is absent |
-| `align` | `'left' \| 'center' \| 'right'` | Defaults to the matching parent column's alignment |
-| `cellStyle` | `StyleProp<ViewStyle>` | Base child-column style |
-| `renderCellStyle` | `(row, index) => StyleProp<ViewStyle>` | Dynamic child-cell style |
-| `render` | `(row, index) => ReactNode` | Renders a custom child cell |
+| Field             | Type                                   | Description                                   |
+| ----------------- | -------------------------------------- | --------------------------------------------- |
+| `colIndex`        | `number`                               | Index in the parent's visual column order     |
+| `colSpan`         | `number`                               | Number of parent columns to span, default `1` |
+| `dataIndex`       | `keyof S \| string`                    | Field read when `render` is absent            |
+| `align`           | `'left' \| 'center' \| 'right'`        | Defaults to the parent column's alignment     |
+| `cellStyle`       | `StyleProp<ViewStyle>`                 | Base sub-cell style                           |
+| `renderCellStyle` | `(row, index) => StyleProp<ViewStyle>` | Dynamic sub-cell style                        |
+| `render`          | `(row, index) => ReactNode`            | Custom sub-cell                               |
 
 `SubTableSpec<S>`:
 
-| Field | Type | Description |
-|---|---|---|
-| `rows` | `S[]` | Child rows |
-| `columns` | `SubColumn<S>[]` | Child-column definitions |
-| `rowStyle` | `StyleProp<ViewStyle>` | Child-row style |
-| `cellStyle` | `StyleProp<ViewStyle>` | Global child-cell style |
-| `cellTextStyle` | `StyleProp<TextStyle>` | Default child-cell text style |
+| Field           | Type                   | Description                 |
+| --------------- | ---------------------- | --------------------------- |
+| `rows`          | `S[]`                  | Sub-table rows              |
+| `columns`       | `SubColumn<S>[]`       | Sub-column config           |
+| `rowStyle`      | `StyleProp<ViewStyle>` | Sub-table row style         |
+| `cellStyle`     | `StyleProp<ViewStyle>` | Global sub-cell style       |
+| `cellTextStyle` | `StyleProp<TextStyle>` | Default sub-cell text style |
 
 ### `DataTableBorder`
 
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `color` | `string` | `theme.line` | Border color |
-| `width` | `number` | `StyleSheet.hairlineWidth` | Border width |
-| `horizontal` | `boolean` | `true` | Row separators |
-| `vertical` | `boolean` | `false` | Column separators |
-| `outer` | `boolean` | `false` | Outer table border |
+| Field        | Type      | Default                    | Description       |
+| ------------ | --------- | -------------------------- | ----------------- |
+| `color`      | `string`  | `theme.line`               | Border colour     |
+| `width`      | `number`  | `StyleSheet.hairlineWidth` | Border width      |
+| `horizontal` | `boolean` | `true`                     | Row separators    |
+| `vertical`   | `boolean` | `false`                    | Column separators |
+| `outer`      | `boolean` | `false`                    | Outer frame       |
 
 ### Other public types
 
 `DataTableHandle`:
 
-| Method | Description |
-|---|---|
-| `selectAll` | Selects all enabled rows while preserving selected disabled rows |
-| `clearSelection` | Clears enabled rows while preserving the selected state of disabled rows |
-| `scrollToTop(animated?)` | Scrolls vertically to the top; useful after filtering to a shorter data set |
-| `scrollToIndex(index, animated?)` | Scrolls vertically to a data row; the index is based on currently displayed rows (rows held for measurement are excluded) |
-| `scrollToEnd(animated?)` | Scrolls vertically to the bottom |
-| `scrollToLeft` | Resets horizontal scroll; the header and all rows return to the far left in sync |
+| Method                            | Description                                                         |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `selectAll()`                     | Select every enabled row; selected disabled rows stay as they are   |
+| `clearSelection()`                | Clear enabled rows; selected disabled rows are kept                 |
+| `scrollToTop(animated?)`          | Scroll to the top                                                   |
+| `scrollToIndex(index, animated?)` | Scroll to a row; the index refers to the rows on screen of the page |
+| `scrollToEnd(animated?)`          | Scroll to the bottom                                                |
+| `scrollToLeft()`                  | Reset the horizontal offset                                         |
 
-`SortParams`:
-
-| Field | Type | Description |
-|---|---|---|
-| `dataIndex` | `string` | `dataIndex` of the sort column |
-| `order` | `'ascend' \| 'descend' \| null` | Requested direction; `null` clears sorting |
+`SortParams`: `{ dataIndex: string; order: 'ascend' | 'descend' | null }`.
 
 ## Public exports
 
 ```ts
 export { DataTable, DEFAULT_DATA_TABLE_THEME };
 export type {
+  CheckboxAlign,
+  ColumnAlign,
   DataTableBorder,
   DataTableHandle,
   DataTableProps,
   DataTableTheme,
+  FixedSide,
+  PaginationConfig,
+  PaginationRenderProps,
   RowSelectionConfig,
+  SortOrder,
   SortParams,
   SubColumn,
   SubTableSpec,
@@ -399,17 +467,24 @@ export type {
 };
 ```
 
-## Usage notes
+## Notes
 
-- `keyExtractor` must return globally unique, stable strings. Do not use mutable array indexes.
-- When neither `height` nor `maxHeight` is provided, the parent container must have an explicit height.
-- Sorting and row selection are controlled. The component neither sorts `data` nor persists selection automatically.
-- Keep all states of custom `render`, `renderHeader`, and checkbox content dimensionally stable to prevent column-width shifts.
-- Adaptive columns mount real content for off-screen measurement. Give expensive custom cells an explicit `width` or simplify their measurement-time rendering.
-- `onEndReached` is temporarily suppressed during initial measurement and in-place remeasurement to avoid duplicate pagination.
-- A sub-table's `colIndex` uses the parent's final visual column order, which can differ from the original `columns` index.
-- Fixed columns on the web depend on React Native Web support for CSS `position: sticky`.
+- `keyExtractor` must return a globally unique, stable string; never use a mutable array index.
+- Without `height` / `maxHeight` the parent needs an explicit height.
+- Sorting, selection and controlled pagination are controlled features; the table never sorts `data` or persists state on its own.
+- Keep custom `render`, `renderHeader` and checkbox states at a stable size to avoid width jitter.
+- Adaptive columns mount their content off-screen for measurement; give heavy custom cells an explicit `width`.
+- A sub-column's `colIndex` refers to the final visual order, which may differ from the original `columns` index.
+- On web, fixed columns and the sticky header rely on CSS `position: sticky`. The scroll container sets `overscroll-behavior: none` and intercepts gestures that start at a horizontal edge and drag outwards, so horizontal scrolling stops hard at the edges and never chains to the page; vertical scrolling stays native. Whether a fling that hits the edge still bounces on iOS depends on the system's `overscroll-behavior` support — a known limitation.
+- The page's own bounce can only be disabled by the host page: add `html, body { overscroll-behavior: none; }` to your global styles (Expo projects override the default template with `public/index.html`, see the example).
+- Pull-to-refresh and infinite loading are intentionally out of scope since 1.0.6 — implement them outside the table if needed.
+
+## Migrating from 1.0.5
+
+1. Install the new peer dependencies `react-native-reanimated` and `react-native-worklets`, and make sure the app runs on the New Architecture (React Native `>=0.81`).
+2. Remove `refreshing`, `onRefresh`, `onEndReached` and `onEndReachedThreshold`; use `pagination` where appropriate.
+3. Every other prop, type and imperative method keeps its signature.
 
 ## License
 
-MIT © bestcoder. The full license text is included in [`LICENSE`](./LICENSE); release history is available in [`CHANGELOG.md`](./CHANGELOG.md).
+MIT © bestcoder. The full license text ships in the npm package as `LICENSE`; see [CHANGELOG.md](./CHANGELOG.md) for release notes.

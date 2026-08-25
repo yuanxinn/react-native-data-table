@@ -1,9 +1,26 @@
 {
-  "extends": "./tsconfig.build.json",
   "compilerOptions": {
+    "rootDir": ".",
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM"],
+    "jsx": "react-jsx",
+    "strict": true,
     "noEmit": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
     "types": ["jest"]
   },
-  "include": ["src"],
-  "exclude": ["dist", "node_modules", "example"]
+  "include": ["src", "jest"],
+  "exclude": ["lib", "node_modules", "example"]
 }

@@ -1,0 +1,12 @@
+node_modules/
+lib/
+dist/
+coverage/
+package-lock.json
+example/node_modules/
+example/android/
+example/ios/
+example/.expo/
+example/dist/
+example/package-lock.json
+AGENTS.md

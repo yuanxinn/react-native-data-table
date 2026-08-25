@@ -1,15 +1,19 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { BasicDemo } from './demos/basic-demo';
 import { ExpandAnimationDemo } from './demos/expand-animation-demo';
+import { PaginationDemo } from './demos/pagination-demo';
 import { SelectionMergeDemo } from './demos/selection-merge-demo';
+import { StressDemo } from './demos/stress-demo';
 import { SubTableDemo } from './demos/sub-table-demo';
 import { ThemeDemo } from './demos/theme-demo';
 
 const DEMOS = [
   { key: 'basic', label: '综合', component: BasicDemo },
+  { key: 'stress', label: '压测', component: StressDemo },
+  { key: 'pagination', label: '分页', component: PaginationDemo },
   { key: 'sub-table', label: '异步子表', component: SubTableDemo },
   { key: 'expand-animation', label: '展开动画', component: ExpandAnimationDemo },
   { key: 'selection', label: '选择合并', component: SelectionMergeDemo },
@@ -26,7 +30,12 @@ export default function App() {
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <Text style={styles.title}>DataTable 示例</Text>
-      <View style={styles.tabs}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.tabs}
+        contentContainerStyle={styles.tabsContent}
+      >
         {DEMOS.map((demo) => (
           <Pressable
             key={demo.key}
@@ -40,7 +49,7 @@ export default function App() {
             </Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
       <ActiveDemo />
     </SafeAreaView>
   );
@@ -58,10 +67,12 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   tabs: {
-    flexDirection: 'row',
+    flexGrow: 0,
+    paddingTop: 10,
+  },
+  tabsContent: {
     gap: 8,
     paddingHorizontal: 16,
-    paddingTop: 10,
   },
   tab: {
     paddingHorizontal: 12,

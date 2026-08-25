@@ -39,7 +39,9 @@ export function ExpandAnimationDemo() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.subtitle}>点击行展开详情 · 切换动画时长对比手感（0 = 直接挂载/卸载）</Text>
+      <Text style={styles.subtitle}>
+        点击行展开详情 · 切换动画时长对比手感（0 = 直接挂载/卸载）
+      </Text>
       <View style={styles.toolbar}>
         {DURATIONS.map((d) => (
           <Pressable

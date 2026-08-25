@@ -8,6 +8,7 @@ CLAUDE.md
 
 # 构建产物
 dist/
+lib/
 *.tgz
 
 # 系统文件

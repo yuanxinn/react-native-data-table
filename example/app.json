@@ -6,6 +6,9 @@
     "orientation": "portrait",
     "newArchEnabled": true,
     "userInterfaceStyle": "light",
-    "platforms": ["ios", "android", "web"]
+    "platforms": ["ios", "android", "web"],
+    "experiments": {
+      "onDemandFilesystem": false
+    }
   }
 }
